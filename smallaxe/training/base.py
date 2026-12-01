@@ -36,7 +36,9 @@ from smallaxe.training.mixins import (
 from smallaxe.training.mixins.spark_model_mixin import _check_feature_types
 from smallaxe.training.mixins.validation_mixin import _resolve_split_seed
 
-__all__ = ["BaseModel", "BaseRegressor", "BaseClassifier", "Model", "Regressor", "Classifier"]
+# BaseModel, BaseRegressor and BaseClassifier are implementation classes: importable from
+# here, outside the public API, and so outside __all__.
+__all__ = ["Model", "Regressor", "Classifier"]
 
 # The type of the model a method is called on, so ``regressor.fit(...)`` is a Regressor.
 _ModelT = TypeVar("_ModelT", bound="BaseModel")

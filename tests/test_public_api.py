@@ -4,9 +4,10 @@ The public API is every name in the ``__all__`` of a public module (one whose do
 path has no segment starting with ``_``), the public methods and attributes of every
 public class, and their parameters. A function or class defined in a private module and
 exported by a public one (``smallaxe.datasets.load_sample_regression``) is pinned under
-the public module. The snapshots below record it; they also pin the implementation
-classes (``BaseModel``, the mixins), which the README leaves out of the public API but
-whose members ``Model`` exposes. A failing test here means the API changed. If that was
+the public module. The snapshots below record it. The implementation classes
+(``BaseModel``, ``BaseRegressor``, ``BaseClassifier``, the mixins) are outside the public
+API and outside ``__all__``; what they provide is pinned as members of ``Model``,
+``Regressor`` and ``Classifier``. A failing test here means the API changed. If that was
 deliberate, update the snapshot in the same change and add a CHANGELOG.md entry; under
 semantic versioning a removal or an incompatible change needs a new major version, an
 addition a new minor version.
@@ -31,6 +32,18 @@ CHANGE_HINT = (
     "API change and needs a CHANGELOG.md entry (and, for a removal or an incompatible "
     "change, a new major version)."
 )
+
+
+# Importable, spelled without an underscore, and deliberately outside __all__ and the
+# public API (README, "Stability and versioning"). Nothing else may be.
+IMPLEMENTATION_CLASSES = {
+    "smallaxe.training.base": {"BaseModel", "BaseRegressor", "BaseClassifier"},
+    "smallaxe.training.mixins.metadata_mixin": {"MetadataMixin"},
+    "smallaxe.training.mixins.param_mixin": {"ParamMixin"},
+    "smallaxe.training.mixins.persistence_mixin": {"PersistenceMixin"},
+    "smallaxe.training.mixins.spark_model_mixin": {"SparkModelMixin"},
+    "smallaxe.training.mixins.validation_mixin": {"ValidationMixin"},
+}
 
 
 def _all_modules() -> List[str]:
@@ -152,7 +165,13 @@ def public_callables() -> List[Tuple[str, Callable[..., Any]]]:
             if inspect.isfunction(obj):
                 found.append((f"{module_name}.{name}", obj))
             elif inspect.isclass(obj):
-                for attr, member in vars(obj).items():
+                # Own members and those inherited from smallaxe classes: the
+                # implementation classes are public only through their subclasses.
+                members: Dict[str, Any] = {}
+                for klass in reversed(obj.__mro__):
+                    if klass.__module__.startswith("smallaxe"):
+                        members.update(vars(klass))
+                for attr, member in members.items():
                     if attr.startswith("_") and attr != "__init__":
                         continue
                     if isinstance(member, (classmethod, staticmethod)):
@@ -179,7 +198,7 @@ def _top_level_names(path: Path) -> List[str]:
 
 
 def test_every_module_defines_all_and_lists_its_public_names():
-    """No module of smallaxe, public or private, defines a public name outside ``__all__``."""
+    """No module defines a public name outside ``__all__``, bar the implementation classes."""
     problems = []
     for module_name in _all_modules():
         module = importlib.import_module(module_name)
@@ -190,8 +209,18 @@ def test_every_module_defines_all_and_lists_its_public_names():
             if not hasattr(module, name):
                 problems.append(f"{module_name}.__all__ lists {name!r}, which it lacks")
         defined = _top_level_names(Path(module.__file__))
+        internal = IMPLEMENTATION_CLASSES.get(module_name, set())
+        for name in internal:
+            if name not in defined:
+                problems.append(
+                    f"{module_name}.{name} is listed as an implementation class but is not defined"
+                )
+            if name in module.__all__:
+                problems.append(
+                    f"{module_name}.{name} is an implementation class but is in __all__"
+                )
         for name in defined:
-            if not name.startswith("_") and name not in module.__all__:
+            if not name.startswith("_") and name not in module.__all__ and name not in internal:
                 problems.append(f"{module_name}.{name} is public but not in __all__")
     assert problems == []
 
@@ -444,9 +473,6 @@ EXPECTED_ALL: Dict[str, List[str]] = {
         "names",
     ],
     "smallaxe.training.base": [
-        "BaseClassifier",
-        "BaseModel",
-        "BaseRegressor",
         "Classifier",
         "Model",
         "Regressor",
@@ -466,28 +492,12 @@ EXPECTED_ALL: Dict[str, List[str]] = {
     "smallaxe.training.lightgbm": [
         "ALGORITHM",
     ],
-    "smallaxe.training.mixins": [
-        "MetadataMixin",
-        "ParamMixin",
-        "PersistenceMixin",
-        "SparkModelMixin",
-        "ValidationMixin",
-    ],
-    "smallaxe.training.mixins.metadata_mixin": [
-        "MetadataMixin",
-    ],
-    "smallaxe.training.mixins.param_mixin": [
-        "ParamMixin",
-    ],
-    "smallaxe.training.mixins.persistence_mixin": [
-        "PersistenceMixin",
-    ],
-    "smallaxe.training.mixins.spark_model_mixin": [
-        "SparkModelMixin",
-    ],
-    "smallaxe.training.mixins.validation_mixin": [
-        "ValidationMixin",
-    ],
+    "smallaxe.training.mixins": [],
+    "smallaxe.training.mixins.metadata_mixin": [],
+    "smallaxe.training.mixins.param_mixin": [],
+    "smallaxe.training.mixins.persistence_mixin": [],
+    "smallaxe.training.mixins.spark_model_mixin": [],
+    "smallaxe.training.mixins.validation_mixin": [],
     "smallaxe.training.random_forest": [
         "ALGORITHM",
     ],
@@ -683,70 +693,6 @@ EXPECTED_CLASSES: Dict[str, Dict[str, str]] = {
         "spark": "attribute",
         "tasks": "attribute",
     },
-    "smallaxe.training.base.BaseClassifier": {
-        "FEATURES_COL": "attribute",
-        "PREDICTION_COL": "attribute",
-        "PROBABILITY_COL": "attribute",
-        "RAW_PREDICTION_COL": "attribute",
-        "__init__": "(self, task='binary')",
-        "default_params": "property",
-        "evaluate": "(self, dataframe, label_col=None)",
-        "feature_importances": "property",
-        "fit": "(self, dataframe, label_col, feature_cols=None, exclude_cols=None, validation='none', test_size=0.2, n_folds=5, cache_strategy=None, fold_key=None, refit=True)",
-        "get_param": "(self, name)",
-        "get_params": "(self)",
-        "metadata": "property",
-        "params": "property",
-        "predict": "(self, dataframe, output_col='predict_label')",
-        "predict_proba": "(self, dataframe, output_col='probability')",
-        "save": "(self, path)",
-        "set_params": "(self, **params)",
-        "task": "property",
-        "task_type": "property",
-        "validation_scores": "property",
-    },
-    "smallaxe.training.base.BaseModel": {
-        "FEATURES_COL": "attribute",
-        "PREDICTION_COL": "attribute",
-        "PROBABILITY_COL": "attribute",
-        "RAW_PREDICTION_COL": "attribute",
-        "__init__": "(self, task)",
-        "default_params": "property",
-        "evaluate": "(self, dataframe, label_col=None)",
-        "feature_importances": "property",
-        "fit": "(self, dataframe, label_col, feature_cols=None, exclude_cols=None, validation='none', test_size=0.2, n_folds=5, cache_strategy=None, fold_key=None, refit=True)",
-        "get_param": "(self, name)",
-        "get_params": "(self)",
-        "metadata": "property",
-        "params": "property",
-        "predict": "(self, dataframe, output_col='predict_label')",
-        "save": "(self, path)",
-        "set_params": "(self, **params)",
-        "task": "property",
-        "task_type": "property",
-        "validation_scores": "property",
-    },
-    "smallaxe.training.base.BaseRegressor": {
-        "FEATURES_COL": "attribute",
-        "PREDICTION_COL": "attribute",
-        "PROBABILITY_COL": "attribute",
-        "RAW_PREDICTION_COL": "attribute",
-        "__init__": "(self, task='simple_regression')",
-        "default_params": "property",
-        "evaluate": "(self, dataframe, label_col=None)",
-        "feature_importances": "property",
-        "fit": "(self, dataframe, label_col, feature_cols=None, exclude_cols=None, validation='none', test_size=0.2, n_folds=5, cache_strategy=None, fold_key=None, refit=True)",
-        "get_param": "(self, name)",
-        "get_params": "(self)",
-        "metadata": "property",
-        "params": "property",
-        "predict": "(self, dataframe, output_col='predict_label')",
-        "save": "(self, path)",
-        "set_params": "(self, **params)",
-        "task": "property",
-        "task_type": "property",
-        "validation_scores": "property",
-    },
     "smallaxe.training.base.Classifier": {
         "FEATURES_COL": "attribute",
         "PREDICTION_COL": "attribute",
@@ -820,25 +766,4 @@ EXPECTED_CLASSES: Dict[str, Dict[str, str]] = {
         "task_type": "property",
         "validation_scores": "property",
     },
-    "smallaxe.training.mixins.metadata_mixin.MetadataMixin": {
-        "metadata": "property",
-    },
-    "smallaxe.training.mixins.param_mixin.ParamMixin": {
-        "default_params": "property",
-        "get_param": "(self, name)",
-        "get_params": "(self)",
-        "params": "property",
-        "set_params": "(self, **params)",
-    },
-    "smallaxe.training.mixins.persistence_mixin.PersistenceMixin": {
-        "save": "(self, path)",
-    },
-    "smallaxe.training.mixins.spark_model_mixin.SparkModelMixin": {
-        "FEATURES_COL": "attribute",
-        "PREDICTION_COL": "attribute",
-        "PROBABILITY_COL": "attribute",
-        "RAW_PREDICTION_COL": "attribute",
-        "feature_importances": "property",
-    },
-    "smallaxe.training.mixins.validation_mixin.ValidationMixin": {},
 }

@@ -1,11 +1,12 @@
 """ParamMixin for managing model hyperparameters."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Mapping, TypeVar
+from typing import Any, Dict, List, Mapping, TypeVar
 
 from smallaxe.exceptions import ValidationError
 
-__all__ = ["ParamMixin"]
+# ParamMixin is an implementation class, outside the public API and so outside __all__.
+__all__: List[str] = []
 
 _Self = TypeVar("_Self", bound="ParamMixin")
 

@@ -11,12 +11,13 @@ one load rule for concrete models; this mixin only reads and checks the metadata
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from smallaxe import _artifact, _fs
 from smallaxe.exceptions import ModelNotFittedError
 
-__all__ = ["PersistenceMixin"]
+# PersistenceMixin is an implementation class, outside the public API and so outside __all__.
+__all__: List[str] = []
 
 _ARTIFACT_KIND = "model"
 

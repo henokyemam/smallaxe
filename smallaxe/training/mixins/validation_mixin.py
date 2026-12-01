@@ -16,7 +16,8 @@ from pyspark.sql.types import MapType, UserDefinedType
 import smallaxe
 from smallaxe.exceptions import ColumnNotFoundError, ValidationError
 
-__all__ = ["ValidationMixin"]
+# ValidationMixin is an implementation class, outside the public API and so outside __all__.
+__all__: List[str] = []
 
 # ``F.hash`` yields a signed 32-bit int; masking the sign bit maps it onto [0, 2**31).
 _HASH_RANGE = 2**31
