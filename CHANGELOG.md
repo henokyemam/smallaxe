@@ -124,8 +124,7 @@ deprecated in 0.11"), naming its replacement. In 1.0 a removed name raises
   every public function, method and class, including those implemented in a private
   module and exported by a public one (the `smallaxe.datasets` functions). The
   implementation classes `BaseModel`, `BaseRegressor`, `BaseClassifier` and the mixins
-  of `smallaxe.training.mixins` stay in their modules' `__all__`, but the README's
-  stability policy leaves them out of the public API: their members are public as
+  of `smallaxe.training.mixins` are in no `__all__` and are outside the public API: they stay importable, and their members are public as
   members of `Model`, `Regressor` and `Classifier`.
 - **Results no longer depend on Spark's ANSI SQL mode** (`spark.sql.ansi.enabled`, on
   by default from Spark 4). With ANSI mode on, an implicit cast that fails, an

@@ -13,7 +13,8 @@ from smallaxe.exceptions import ColumnNotFoundError, ModelNotFittedError, Valida
 if TYPE_CHECKING:
     from pyspark.ml.util import MLReadable
 
-__all__ = ["SparkModelMixin"]
+# SparkModelMixin is an implementation class, outside the public API and so outside __all__.
+__all__: List[str] = []
 
 
 def _check_feature_types(dataframe: DataFrame, feature_cols: List[str]) -> None:

@@ -8,7 +8,8 @@ from pyspark.sql import DataFrame
 import smallaxe
 from smallaxe.exceptions import ModelNotFittedError
 
-__all__ = ["MetadataMixin"]
+# MetadataMixin is an implementation class, outside the public API and so outside __all__.
+__all__: List[str] = []
 
 
 class MetadataMixin:
